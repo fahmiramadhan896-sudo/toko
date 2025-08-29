@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gesengs Motor</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f4f4f9; }
+    header { background: #ff6b6b; color: white; padding: 15px; text-align: center; position: relative; }
+    header img { height: 40px; position: absolute; left: 15px; top: 10px; cursor: pointer; }
+    header h1 { margin: 0; font-size: 20px; }
+    header .admin-login { position: absolute; top: 12px; right: 15px; background: white; color: #ff6b6b; border: none; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-weight: bold; }
+    header .logout { position: absolute; top: 12px; right: 55px; background: white; color: #333; border: none; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; display: none; }
+
+    .container { padding: 20px; max-width: 900px; margin: auto; }
+    .hidden { display: none; }
+
+    /* produk grid */
+    .product-card {
+      background: white; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      overflow: hidden; cursor: pointer; width: 150px; margin: 10px; position: relative;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.5s forwards;
+    }
+    .product-card:hover {
+      transform: scale(1.05);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    @keyframes fadeInUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .product-card img { width: 100%; aspect-ratio: 3/4; object-fit: cover; transition: transform 0.3s ease; }
+    .product-card h3 { font-size: 14px; margin: 5px; }
+    .product-card p { font-size: 13px; margin: 5px; color: #333; }
+    .sold-overlay {
+      position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.6);
+      color: white; font-weight: bold; font-size: 18px; display: flex; justify-content: center; align-items: center;
+      opacity: 0;
+      animation: fadeInOverlay 0.3s forwards;
+    }
+    @keyframes fadeInOverlay {
+      to { opacity: 1; }
+    }
+
+    .grid { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+
+    /* detail */
+    .detail img { width: 100%; max-height: 300px; object-fit: contain; border-radius: 10px; opacity: 0; animation: fadeInUp 0.5s forwards; }
+    .detail button { margin: 5px 5px 0 0; padding: 8px 12px; border: none; border-radius: 5px; cursor: pointer; transition: transform 0.2s; }
+    .detail button:hover { transform: scale(1.05); }
+    .buy-btn { background: #28a745; color: white; }
+    .delete-btn { background: #dc3545; color: white; }
+    .edit-btn { background: #ffc107; color: black; }
+    .sold-btn { background: #6c757d; color: white; }
+
+    .admin-form { display: none; background: white; padding: 15px; margin: 15px 0; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); opacity:0; animation: fadeInUp 0.5s forwards;}
+    input, textarea, button { margin: 5px 0; padding: 10px; width: 100%; border-radius: 5px; border: 1px solid #ccc; }
+    
+  </style>
+</head>
+<body>
+
+<header>
+  <img src="poto.jpg" alt="Logo Toko" onclick="showPage('profilePage')">
+  <h1>🛍️ GesengS Motor</h1>
+  <button class="logout" id="logoutBtn" onclick="logoutAdmin()">⎋</button>
+  <button class="admin-login" onclick="loginAdmin()">🔑</button>
+</header>
+
+<div class="container">
+
+  <!-- admin panel -->
+  <div id="adminPanel" class="admin-form">
+    <h2>Tambah Produk</h2>
+    <input type="text" id="productName" placeholder="Nama Produk">
+    <input type="number" id="productPrice" placeholder="Harga Produk">
+    <textarea id="productDesc" placeholder="Deskripsi Produk"></textarea>
+    <input type="file" id="productImages" accept="image/*" multiple>
+    <button onclick="addProduct()">Upload & Simpan</button>
+  </div>
+
+  <!-- halaman utama -->
+  <div id="homePage">
+    <h2>Daftar Produk</h2>
+    <div id="productGrid" class="grid"></div>
+  </div>
+
+  <!-- halaman detail -->
+  <div id="detailPage" class="hidden"></div>
+
+  <!-- profil toko -->
+  <div id="profilePage" class="hidden">
+    <h2>Profil Toko</h2>
+    <p><b>Nama Toko:</b> GesengS Motor</p>
+    <p><b>Alamat:</b> Jl. P Singkep Gunung Langgar</p>
+    <p><b>No HP:</b> +62 895-2868-8848</p>
+    <p><b>Deskripsi:</b> Menjual motor second & sparepart terbaik, murah, aman, terpercaya.</p>
+    <button onclick="showPage('homePage')">⬅ Kembali</button>
+  </div>
+
+</div>
+
+<script>
+let isAdmin = false;
+const waNumber = "6289528688848";
+const email = "fahmiramadhan896@gmail.com";
+
+// pindah halaman
+function showPage(pageId){
+  document.getElementById("homePage").classList.add("hidden");
+  document.getElementById("detailPage").classList.add("hidden");
+  document.getElementById("profilePage").classList.add("hidden");
+  document.getElementById(pageId).classList.remove("hidden");
+}
+
+// login admin
+function loginAdmin(){
+  const pin = prompt("Masukkan PIN Admin:");
+  if(pin === "6633123"){
+    isAdmin = true;
+    document.getElementById("adminPanel").style.display = "block";
+    document.getElementById("logoutBtn").style.display = "inline-block";
+    renderProducts();
+  } else {
+    alert("PIN salah!");
+  }
+}
+function logoutAdmin(){
+  isAdmin = false;
+  document.getElementById("adminPanel").style.display = "none";
+  document.getElementById("logoutBtn").style.display = "none";
+  renderProducts();
+}
+
+// tambah produk
+function addProduct(){
+  const name = document.getElementById("productName").value;
+  const price = document.getElementById("productPrice").value;
+  const desc = document.getElementById("productDesc").value;
+  const files = document.getElementById("productImages").files;
+
+  if(!name || !price || files.length === 0){
+    alert("Lengkapi semua data!");
+    return;
+  }
+
+  let images = [];
+  let loaded = 0;
+  for(let i=0;i<files.length;i++){
+    const reader = new FileReader();
+    reader.onload = function(e){
+      images.push(e.target.result);
+      loaded++;
+      if(loaded === files.length){
+        let products = JSON.parse(localStorage.getItem("products")) || [];
+        products.push({name, price, desc, images, sold:false});
+        localStorage.setItem("products", JSON.stringify(products));
+        renderProducts();
+      }
+    }
+    reader.readAsDataURL(files[i]);
+  }
+}
+
+// edit produk
+function editProduct(index){
+  let products = JSON.parse(localStorage.getItem("products")) || [];
+  let p = products[index];
+  const newName = prompt("Nama Produk:", p.name);
+  const newPrice = prompt("Harga Produk:", p.price);
+  const newDesc = prompt("Deskripsi:", p.desc);
+  products[index] = {...p, name:newName, price:newPrice, desc:newDesc};
+  localStorage.setItem("products", JSON.stringify(products));
+  renderProducts();
+  showPage('homePage');
+}
+
+// hapus produk
+function deleteProduct(index){
+  let products = JSON.parse(localStorage.getItem("products")) || [];
+  products.splice(index,1);
+  localStorage.setItem("products", JSON.stringify(products));
+  renderProducts();
+  showPage('homePage');
+}
+
+// tandai sold out
+function toggleSold(index){
+  let products = JSON.parse(localStorage.getItem("products")) || [];
+  products[index].sold = !products[index].sold;
+  localStorage.setItem("products", JSON.stringify(products));
+  renderProducts();
+  showPage('homePage');
+}
+
+// pesan via WA
+function orderWA(product){
+  const text = `Halo, saya mau pesan:\n- Produk: ${product.name}\n- Harga: Rp ${product.price}\n- Deskripsi: ${product.desc}`;
+  window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`,"_blank");
+}
+
+// detail produk
+function showDetail(index){
+  let products = JSON.parse(localStorage.getItem("products")) || [];
+  let p = products[index];
+  const div = document.getElementById("detailPage");
+  div.innerHTML = `
+    <div class="detail">
+      <img src="${p.images[0]}" alt="${p.name}">
+      <h2>${p.name}</h2>
+      <p><b>Rp ${p.price}</b></p>
+      <p>${p.desc}</p>
+      <button class="buy-btn" onclick='orderWA(${JSON.stringify(p)})'>Pesan via WA</button>
+      <button class="buy-btn" onclick='window.location.href="mailto:${email}?subject=Pesanan ${p.name}&body=Halo, saya mau pesan ${p.name}"'>Pesan via Email</button>
+      ${isAdmin ? `
+        <button class="edit-btn" onclick="editProduct(${index})">Edit</button>
+        <button class="delete-btn" onclick="deleteProduct(${index})">Hapus</button>
+        <button class="sold-btn" onclick="toggleSold(${index})">${p.sold ? "Batal Sold Out" : "Tandai Sold Out"}</button>
+      `:""}
+      <button onclick="showPage('homePage')">⬅ Kembali</button>
+    </div>
+  `;
+  showPage('detailPage');
+}
+
+// render produk
+function renderProducts(){
+  const grid = document.getElementById("productGrid");
+  grid.innerHTML = "";
+  let products = JSON.parse(localStorage.getItem("products")) || [];
+  products.forEach((p,i)=>{
+    const div = document.createElement("div");
+    div.className = "product-card";
+    div.style.animationDelay = `${i*0.1}s`; // delay animasi bertahap
+    div.onclick = ()=>showDetail(i);
+    div.innerHTML = `
+      <img src="${p.images[0]}" alt="${p.name}">
+      <h3>${p.name}</h3>
+      <p>Rp ${p.price}</p>
+      ${p.sold ? '<div class="sold-overlay">SOLD OUT</div>' : ""}
+    `;
+    grid.appendChild(div);
+  });
+}
+renderProducts();
+</script>
+
+</body>
+</html>
